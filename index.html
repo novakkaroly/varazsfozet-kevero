@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Varázsfőzet Keverő</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .ingredient {
+            display: inline-block;
+            margin: 10px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid transparent;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .ingredient:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        .ingredient.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.3);
+        }
+        .potion-result {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            transition: transform 0.2s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        .stats {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        .stat {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧙‍♂️ Varázsfőzet Keverő</h1>
+        <p>Válassz összetevőket és keverd össze őket, hogy varázsfőzeteket készíts!</p>
+        
+        <h3>Összetevők:</h3>
+        <div id="ingredients">
+            <div class="ingredient" data-ingredient="moonstone">🌙 Holdkő</div>
+            <div class="ingredient" data-ingredient="dragonscale">🐉 Sárkánypikkely</div>
+            <div class="ingredient" data-ingredient="unicornhair">🦄 Egyszarvú szőr</div>
+            <div class="ingredient" data-ingredient="phoenix">🔥 Főnix toll</div>
+            <div class="ingredient" data-ingredient="starflower">⭐ Csillagvirág</div>
+            <div class="ingredient" data-ingredient="nightshade">🌺 Nadragulya</div>
+            <div class="ingredient" data-ingredient="crystalfruit">💎 Kristálygyümölcs</div>
+            <div class="ingredient" data-ingredient="thunderstone">⚡ Mennykő</div>
+        </div>
+        
+        <button onclick="mixPotion()">🍶 Főzet Keverése</button>
+        <button onclick="clearIngredients()">🗑️ Összetevők Törlése</button>
+        
+        <div class="potion-result" id="result">
+            Válassz összetevőket és nyomd meg a "Főzet Keverése" gombot!
+        </div>
+        
+        <div class="stats">
+            <div class="stat">Elkészített főzetek: <span id="potionCount">0</span></div>
+            <div class="stat">Kiválasztott összetevők: <span id="selectedCount">0</span></div>
+            <div class="stat">Legjobb főzet: <span id="bestPotion">Még nincs</span></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedIngredients = [];
+        let potionCount = 0;
+        let bestPotion = '';
+        
+        const potionRecipes = {
+            'moonstone,dragonscale': '🌙🐉 Éjfél Ereje - Láthatatlanságot biztosít!',
+            'unicornhair,starflower': '🦄⭐ Gyógyító Fény - Minden sebet meggyógyít!',
+            'phoenix,thunderstone': '🔥⚡ Villámlás Tüze - Hatalmas energiát ad!',
+            'nightshade,crystalfruit': '🌺💎 Kristály Álom - Jövőt mutat meg!',
+            'moonstone,unicornhair,starflower': '🌙🦄⭐ Tisztaság Főzete - Minden átkot felold!',
+            'dragonscale,phoenix,thunderstone': '🐉🔥⚡ Sárkány Hatalma - Repülést tesz lehetővé!',
+            'moonstone,phoenix': '🌙🔥 Éjszaka Lángja - Örök világosságot ad!',
+            'unicornhair,crystalfruit': '🦄💎 Tiszta Kristály - Igazságot mutat meg!',
+            'starflower,nightshade': '⭐🌺 Csillag Álom - Álmokat irányít!',
+            'dragonscale,crystalfruit,thunderstone': '🐉💎⚡ Kristály Vihar - Időt lehet vele irányítani!'
+        };
+        
+        // Összetevő kiválasztása
+        document.getElementById('ingredients').addEventListener('click', function(e) {
+            if (e.target.classList.contains('ingredient')) {
+                const ingredient = e.target.dataset.ingredient;
+                
+                if (selectedIngredients.includes(ingredient)) {
+                    // Ha már kiválasztott, távolítsd el
+                    selectedIngredients = selectedIngredients.filter(item => item !== ingredient);
+                    e.target.classList.remove('selected');
+                } else {
+                    // Új összetevő hozzáadása
+                    selectedIngredients.push(ingredient);
+                    e.target.classList.add('selected');
+                }
+                
+                updateStats();
+            }
+        });
+        
+        function mixPotion() {
+            if (selectedIngredients.length === 0) {
+                document.getElementById('result').innerHTML = '❌ Válassz ki legalább egy összetevőt!';
+                return;
+            }
+            
+            // Összetevők rendezése és kulcs készítése
+            const recipeKey = selectedIngredients.sort().join(',');
+            let result = '';
+            
+            if (potionRecipes[recipeKey]) {
+                result = potionRecipes[recipeKey];
+                if (bestPotion === '') {
+                    bestPotion = result.split(' - ')[0];
+                }
+            } else {
+                // Véletlenszerű eredmény ismeretlen receptekhez
+                const randomEffects = [
+                    '💨 Füst és Káosz - Semmi sem történt!',
+                    '💥 Kis Robbanás - Próbálj újra!',
+                    '✨ Csillogó Fény - Szép, de hatástalan.',
+                    '🌈 Színes Buborékok - Szórakoztató, de haszontallan.',
+                    '🤢 Bűzös Főzet - Ez nem lett jó...',
+                    '⚗️ Ismeretlen Elixír - Ki tudja, mit csinál?'
+                ];
+                result = randomEffects[Math.floor(Math.random() * randomEffects.length)];
+            }
+            
+            document.getElementById('result').innerHTML = result;
+            potionCount++;
+            updateStats();
+        }
+        
+        function clearIngredients() {
+            selectedIngredients = [];
+            document.querySelectorAll('.ingredient').forEach(ingredient => {
+                ingredient.classList.remove('selected');
+            });
+            document.getElementById('result').innerHTML = 'Válassz összetevőket és nyomd meg a "Főzet Keverése" gombot!';
+            updateStats();
+        }
+        
+        function updateStats() {
+            document.getElementById('selectedCount').textContent = selectedIngredients.length;
+            document.getElementById('potionCount').textContent = potionCount;
+            document.getElementById('bestPotion').textContent = bestPotion || 'Még nincs';
+        }
+        
+        // Kezdeti statisztikák frissítése
+        updateStats();
+    </script>
+</body>
+</html>
